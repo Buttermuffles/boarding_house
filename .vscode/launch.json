@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=SUPABASE_URL=https://csrindasxrgiodwtbrqo.supabase.co",
+        "--dart-define=SUPABASE_ANON_KEY=sb_publishable_xF6HESgCpwqP9425X-C8qA_j7FB6GVp"
+      ]
+    }
+  ]
+}
