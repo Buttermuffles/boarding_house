@@ -14,6 +14,19 @@ class SubscriptionRepository {
     return data.map((e) => SubscriptionPlanModel.fromJson(e)).toList();
   }
 
+  Stream<List<SubscriptionPlanModel>> watchPlans() {
+    return _svc.client
+        .from(SupabaseConstants.subscriptionPlans)
+        .stream(primaryKey: ['id'])
+        .eq('is_active', true)
+        .order('price_monthly')
+        .execute()
+        .map((data) => (data as List)
+            .cast<Map<String, dynamic>>()
+            .map(SubscriptionPlanModel.fromJson)
+            .toList());
+  }
+
   Future<LandlordSubscriptionModel?> getMySubscription(
       String landlordId) async {
     final data = await _svc.client
@@ -23,6 +36,20 @@ class SubscriptionRepository {
         .maybeSingle();
     if (data == null) return null;
     return LandlordSubscriptionModel.fromJson(data);
+  }
+
+  Stream<LandlordSubscriptionModel?> watchMySubscription(String landlordId) {
+    return _svc.client
+        .from(SupabaseConstants.landlordSubscriptions)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+          final list = (data as List).cast<Map<String, dynamic>>();
+          // Filter by landlord_id
+          final filtered = list.where((s) => s['landlord_id'] == landlordId).toList();
+          if (filtered.isEmpty) return null;
+          return LandlordSubscriptionModel.fromJson(filtered.first);
+        });
   }
 
   Future<bool> canAddRoom(String landlordId, int currentRoomCount) async {

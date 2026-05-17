@@ -50,7 +50,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         listener: (context, state) {
           if (state is AuthAuthenticated) {
             final role = state.profile.role;
-            if (role == 'landlord') {
+            if (role == 'superadmin') {
+              context.go('/admin');
+            } else if (role == 'landlord') {
               context.go('/landlord');
             } else {
               context.go('/tenant');

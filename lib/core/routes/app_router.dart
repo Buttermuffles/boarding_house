@@ -24,6 +24,8 @@ import '../../features/tenant/screens/tenant_billing_screen.dart';
 import '../../features/tenant/screens/tenant_requests_screen.dart';
 import '../../features/tenant/screens/tenant_announcements_screen.dart';
 import '../../features/tenant/screens/tenant_profile_screen.dart';
+import '../../features/admin/screens/admin_shell.dart';
+import '../../features/admin/screens/admin_dashboard_screen.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -31,6 +33,8 @@ class AppRouter {
       GlobalKey<NavigatorState>(debugLabel: 'landlord');
   static final _tenantShellKey =
       GlobalKey<NavigatorState>(debugLabel: 'tenant');
+    static final _adminShellKey =
+      GlobalKey<NavigatorState>(debugLabel: 'admin');
 
   static GoRouter router(AuthCubit authCubit) => GoRouter(
         navigatorKey: _rootNavigatorKey,
@@ -46,8 +50,18 @@ class AppRouter {
           if (!loggedIn && !onAuthPage) return '/login';
           if (loggedIn && onAuthPage) {
             final role = authState.profile.role;
+            if (role == 'superadmin') return '/admin';
             return role == 'landlord' ? '/landlord' : '/tenant';
           }
+
+          if (loggedIn) {
+            final role = authState.profile.role;
+            final path = state.matchedLocation;
+            if (role == 'superadmin' && !path.startsWith('/admin')) return '/admin';
+            if (role == 'landlord' && path.startsWith('/admin')) return '/landlord';
+            if (role == 'tenant' && path.startsWith('/admin')) return '/tenant';
+          }
+
           return null;
         },
         routes: [
@@ -78,6 +92,19 @@ class AppRouter {
             path: '/billing-history',
             name: 'billing-history',
             builder: (_, __) => const BillingHistoryScreen(),
+          ),
+
+          // ── Superadmin Shell ─────────────────────────────────────────────
+          ShellRoute(
+            navigatorKey: _adminShellKey,
+            builder: (_, __, child) => AdminShell(child: child),
+            routes: [
+              GoRoute(
+                path: '/admin',
+                name: 'admin-dashboard',
+                builder: (_, __) => const AdminDashboardScreen(),
+              ),
+            ],
           ),
 
           // ── Landlord Shell ───────────────────────────────────────────────

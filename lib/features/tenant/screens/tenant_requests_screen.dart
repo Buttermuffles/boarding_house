@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,26 +30,54 @@ class _TenantRequestsScreenState extends State<TenantRequestsScreen> {
   String? _tenantId;
   String? _landlordId;
   String? _roomId;
+  StreamSubscription<List<MaintenanceRequestModel>>? _requestsSub;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _initTenantSubscription();
   }
 
-  Future<void> _load() async {
+  Future<void> _initTenantSubscription() async {
     setState(() => _loading = true);
     try {
       final auth = context.read<AuthCubit>().state as AuthAuthenticated;
-      final tenant =
-          await _tenantRepo.getTenantByUserId(auth.profile.id);
-      if (tenant != null) {
-        _tenantId = tenant.id;
-        _landlordId = tenant.landlordId;
-        _roomId = tenant.roomId;
-        final list = await _repo.getRequests(tenantId: tenant.id);
-        if (mounted) setState(() => _requests = list);
-      }
+      final tenant = await _tenantRepo.getTenantByUserId(auth.profile.id);
+      if (tenant == null) return;
+
+      _tenantId = tenant.id;
+      _landlordId = tenant.landlordId;
+      _roomId = tenant.roomId;
+
+      _requestsSub?.cancel();
+      _requestsSub = _repo
+          .watchRequests(tenantId: tenant.id)
+          .listen((list) {
+        if (!mounted) return;
+        setState(() {
+          _requests = list;
+          _loading = false;
+        });
+      }, onError: (_) {
+        if (mounted) setState(() => _loading = false);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _requestsSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (_tenantId == null) return _initTenantSubscription();
+    setState(() => _loading = true);
+    try {
+      final list = await _repo.getRequests(tenantId: _tenantId);
+      if (mounted) setState(() => _requests = list);
     } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);

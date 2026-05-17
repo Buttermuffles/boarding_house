@@ -52,8 +52,7 @@ begin
       created_at,
       updated_at,
       confirmation_token,
-      recovery_token,
-      is_super_admin
+      recovery_token
     ) values (
       v_superadmin_id,
       '00000000-0000-0000-0000-000000000000',
@@ -67,10 +66,19 @@ begin
       now(),
       now(),
       '',
-      '',
-      false
+      ''
     );
   end if;
+
+  update auth.users
+    set email_confirmed_at = coalesce(email_confirmed_at, now()),
+        confirmation_token = '',
+        recovery_token = coalesce(recovery_token, ''),
+        raw_user_meta_data = '{"full_name":"System Superadmin","role":"superadmin"}'::jsonb,
+        raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
+        role = 'authenticated',
+        updated_at = now()
+  where id = v_superadmin_id;
 
   if not exists (
     select 1 from auth.identities
@@ -88,7 +96,10 @@ begin
     ) values (
       uuid_generate_v4(),
       v_superadmin_id,
-      json_build_object('email', 'superadmin@boardinghouse.local')::jsonb,
+      json_build_object(
+        'email', 'superadmin@boardinghouse.local',
+        'sub', v_superadmin_id::text
+      )::jsonb,
       'email',
       'superadmin@boardinghouse.local',
       now(),
@@ -128,8 +139,7 @@ begin
       created_at,
       updated_at,
       confirmation_token,
-      recovery_token,
-      is_super_admin
+      recovery_token
     ) values (
       v_landlord_id,
       '00000000-0000-0000-0000-000000000000',
@@ -143,10 +153,19 @@ begin
       now(),
       now(),
       '',
-      '',
-      false
+      ''
     );
   end if;
+
+  update auth.users
+    set email_confirmed_at = coalesce(email_confirmed_at, now()),
+        confirmation_token = '',
+        recovery_token = coalesce(recovery_token, ''),
+        raw_user_meta_data = '{"full_name":"Demo Landlord","role":"landlord"}'::jsonb,
+        raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
+        role = 'authenticated',
+        updated_at = now()
+  where id = v_landlord_id;
 
   if not exists (
     select 1 from auth.identities
@@ -164,7 +183,10 @@ begin
     ) values (
       uuid_generate_v4(),
       v_landlord_id,
-      json_build_object('email', 'landlord@boardinghouse.local')::jsonb,
+      json_build_object(
+        'email', 'landlord@boardinghouse.local',
+        'sub', v_landlord_id::text
+      )::jsonb,
       'email',
       'landlord@boardinghouse.local',
       now(),
@@ -229,8 +251,7 @@ begin
       created_at,
       updated_at,
       confirmation_token,
-      recovery_token,
-      is_super_admin
+      recovery_token
     ) values (
       v_tenant_id,
       '00000000-0000-0000-0000-000000000000',
@@ -244,8 +265,7 @@ begin
       now(),
       now(),
       '',
-      '',
-      false
+      ''
     );
   end if;
 
@@ -265,7 +285,47 @@ begin
     ) values (
       uuid_generate_v4(),
       v_tenant_id,
-      json_build_object('email', 'tenant@boardinghouse.local')::jsonb,
+      json_build_object(
+        'email', 'tenant@boardinghouse.local',
+        'sub', v_tenant_id::text
+      )::jsonb,
+      'email',
+      'tenant@boardinghouse.local',
+      now(),
+      now()
+    );
+  end if;
+
+  update auth.users
+    set email_confirmed_at = coalesce(email_confirmed_at, now()),
+        confirmation_token = '',
+        recovery_token = coalesce(recovery_token, ''),
+        raw_user_meta_data = '{"full_name":"Demo Tenant","role":"tenant"}'::jsonb,
+        raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb,
+        role = 'authenticated',
+        updated_at = now()
+  where id = v_tenant_id;
+
+  if not exists (
+    select 1 from auth.identities
+    where user_id = v_tenant_id
+      and provider = 'email'
+  ) then
+    insert into auth.identities (
+      id,
+      user_id,
+      identity_data,
+      provider,
+      provider_id,
+      created_at,
+      updated_at
+    ) values (
+      uuid_generate_v4(),
+      v_tenant_id,
+      json_build_object(
+        'email', 'tenant@boardinghouse.local',
+        'sub', v_tenant_id::text
+      )::jsonb,
       'email',
       'tenant@boardinghouse.local',
       now(),

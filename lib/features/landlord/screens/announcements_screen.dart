@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
@@ -21,40 +22,48 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   final _repo = AnnouncementRepository();
   List<AnnouncementModel> _announcements = [];
   bool _loading = true;
+  StreamSubscription<List<AnnouncementModel>>? _announcementsSub;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _subscribe();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final auth = context.read<AuthCubit>().state as AuthAuthenticated;
-      final list = await _repo.getLandlordAnnouncements(
-          landlordId: auth.profile.id);
-      if (mounted) setState(() => _announcements = list);
-    } catch (_) {
-    } finally {
+  @override
+  void dispose() {
+    _announcementsSub?.cancel();
+    super.dispose();
+  }
+
+  void _subscribe() {
+    _announcementsSub?.cancel();
+    final auth = context.read<AuthCubit>().state as AuthAuthenticated;
+    _announcementsSub = _repo
+        .watchLandlordAnnouncements(landlordId: auth.profile.id)
+        .listen((list) {
+      if (!mounted) return;
+      setState(() {
+        _announcements = list;
+        _loading = false;
+      });
+    }, onError: (_) {
       if (mounted) setState(() => _loading = false);
-    }
+    });
   }
 
   Future<void> _add() async {
-    final result = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (_) => const _AnnouncementDialog(),
     );
-    if (result == true) _load();
   }
 
   Future<void> _edit(AnnouncementModel a) async {
-    final result = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (_) => _AnnouncementDialog(announcement: a),
     );
-    if (result == true) _load();
   }
 
   Future<void> _delete(AnnouncementModel a) async {
@@ -67,13 +76,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
     if (confirmed == true) {
       await _repo.deleteAnnouncement(a.id);
-      _load();
     }
   }
 
   Future<void> _toggleActive(AnnouncementModel a) async {
     await _repo.updateAnnouncement(a.copyWith(isActive: !a.isActive));
-    _load();
   }
 
   @override
@@ -86,7 +93,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         label: const Text('New Announcement'),
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () async => _subscribe(),
         child: _loading
             ? const ListPageSkeleton()
             : _announcements.isEmpty

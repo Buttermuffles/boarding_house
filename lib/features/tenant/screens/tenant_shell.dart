@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../features/auth/cubit/auth_cubit.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../shared/widgets/theme_toggle_button.dart';
 
 class TenantShell extends StatelessWidget {
   final Widget child;
@@ -89,6 +90,7 @@ class TenantShell extends StatelessWidget {
     if (isMobile) {
       return Scaffold(
         body: child,
+        floatingActionButton: const ThemeToggleButton(),
         bottomNavigationBar: NavigationBar(
           selectedIndex: selectedIndex,
           onDestinationSelected: (i) => _navigate(context, i),
@@ -123,10 +125,16 @@ class TenantShell extends StatelessWidget {
                   alignment: Alignment.bottomCenter,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: IconButton(
-                      icon: const Icon(Icons.logout_rounded),
-                      tooltip: 'Sign Out',
-                      onPressed: () => _signOut(context),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.logout_rounded),
+                          tooltip: 'Sign Out',
+                          onPressed: () => _signOut(context),
+                        ),
+                        const ThemeToggleButton(),
+                      ],
                     ),
                   ),
                 ),
@@ -169,6 +177,12 @@ class TenantShell extends StatelessWidget {
                       selectedIcon: item.selectedIcon,
                       label: Text(item.label),
                     )),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.brightness_6_rounded),
+                  title: const Text('Toggle Theme'),
+                  trailing: const ThemeToggleButton(),
+                ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout_rounded),

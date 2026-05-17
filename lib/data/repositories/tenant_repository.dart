@@ -43,6 +43,40 @@ class TenantRepository {
     return tenants;
   }
 
+  Stream<List<TenantModel>> watchTenants({
+    required String landlordId,
+    bool activeOnly = true,
+    String? search,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.tenants)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var tenants = (data as List).cast<Map<String, dynamic>>();
+      // Filter by landlord_id
+      tenants = tenants.where((t) => t['landlord_id'] == landlordId).toList();
+      // Filter by is_active if needed
+      if (activeOnly) {
+        tenants = tenants.where((t) => t['is_active'] == true).toList();
+      }
+      // Sort by created_at descending
+      tenants.sort((a, b) => (b['created_at'] as String? ?? '').compareTo(a['created_at'] as String? ?? ''));
+      // Filter by search if provided
+      if (search != null && search.isNotEmpty) {
+        final q = search.toLowerCase();
+        tenants = tenants
+            .where((t) {
+              final displayName = (t['profiles'] as Map?)?['full_name'] as String? ?? '';
+              final roomDisplay = ((t['rooms'] as List?)?.isNotEmpty == true ? (t['rooms'][0] as Map?)?.toString() : '') ?? '';
+              return displayName.toLowerCase().contains(q) || roomDisplay.toLowerCase().contains(q);
+            })
+            .toList();
+      }
+      return tenants.map(TenantModel.fromJson).toList();
+    });
+  }
+
   Future<TenantModel?> getTenantByUserId(String userId) async {
     final query = _svc.client
         .from(SupabaseConstants.tenants)

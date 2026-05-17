@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../features/auth/cubit/auth_cubit.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/theme_toggle_button.dart';
 
 class _NavItem {
   final String label;
@@ -169,6 +170,12 @@ class LandlordShell extends StatelessWidget {
                       )),
                   const Divider(),
                   ListTile(
+                    leading: const Icon(Icons.brightness_6_rounded),
+                    title: const Text('Toggle Theme'),
+                    trailing: const ThemeToggleButton(),
+                  ),
+                  const Divider(),
+                  ListTile(
                     leading: const Icon(Icons.logout),
                     title: const Text('Sign Out'),
                     onTap: () => _signOut(context),
@@ -197,10 +204,16 @@ class LandlordShell extends StatelessWidget {
               onDestinationSelected: (i) => _onDestination(context, i),
               labelType: NavigationRailLabelType.all,
               extended: MediaQuery.sizeOf(context).width >= 1040,
-              trailing: IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: () => _signOut(context),
-                tooltip: 'Sign Out',
+              trailing: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.logout),
+                    onPressed: () => _signOut(context),
+                    tooltip: 'Sign Out',
+                  ),
+                  const ThemeToggleButton(),
+                ],
               ),
               destinations: _navItems
                   .map((item) => NavigationRailDestination(
@@ -264,6 +277,7 @@ class LandlordShell extends StatelessWidget {
 
     return Scaffold(
       body: child,
+      floatingActionButton: const ThemeToggleButton(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: mobileIndex,
         onDestinationSelected: (i) {

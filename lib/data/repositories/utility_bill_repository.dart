@@ -95,6 +95,64 @@ class UtilityBillRepository {
     return UtilityBillModel.fromJson(data);
   }
 
+  Stream<List<UtilityBillModel>> watchLandlordBills({
+    required String landlordId,
+    String? tenantId,
+    String? billingMonth,
+    String? utilityType,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.utilityBillHistory)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var bills = (data as List).cast<Map<String, dynamic>>();
+      // Filter by landlord_id
+      bills = bills.where((b) => b['landlord_id'] == landlordId).toList();
+      // Filter by tenant_id if provided
+      if (tenantId != null) {
+        bills = bills.where((b) => b['tenant_id'] == tenantId).toList();
+      }
+      // Filter by billing_month if provided
+      if (billingMonth != null) {
+        bills = bills.where((b) => b['billing_month'] == billingMonth).toList();
+      }
+      // Filter by utility_type if provided
+      if (utilityType != null) {
+        bills = bills.where((b) => b['utility_type'] == utilityType).toList();
+      }
+      // Sort by billing_month then created_at descending
+      bills.sort((a, b) {
+        final monthCmp = (b['billing_month'] as String? ?? '').compareTo(a['billing_month'] as String? ?? '');
+        if (monthCmp != 0) return monthCmp;
+        return (b['created_at'] as String? ?? '').compareTo(a['created_at'] as String? ?? '');
+      });
+      return bills.map(UtilityBillModel.fromJson).toList();
+    });
+  }
+
+  Stream<List<UtilityBillModel>> watchTenantBills({
+    required String tenantId,
+    String? utilityType,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.utilityBills)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var bills = (data as List).cast<Map<String, dynamic>>();
+      // Filter by tenant_id
+      bills = bills.where((b) => b['tenant_id'] == tenantId).toList();
+      // Filter by utility_type if provided
+      if (utilityType != null) {
+        bills = bills.where((b) => b['utility_type'] == utilityType).toList();
+      }
+      // Sort by billing_month descending
+      bills.sort((a, b) => (b['billing_month'] as String? ?? '').compareTo(a['billing_month'] as String? ?? ''));
+      return bills.map(UtilityBillModel.fromJson).toList();
+    });
+  }
+
   Future<UtilityBillModel> recordBill(UtilityBillModel bill) async {
     final data = await _svc.client
         .from(SupabaseConstants.utilityBills)

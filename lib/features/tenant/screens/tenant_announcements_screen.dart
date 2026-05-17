@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../features/auth/cubit/auth_cubit.dart';
@@ -21,24 +22,34 @@ class _TenantAnnouncementsScreenState
   final _repo = AnnouncementRepository();
   List<AnnouncementModel> _announcements = [];
   bool _loading = true;
+  StreamSubscription<List<AnnouncementModel>>? _announcementsSub;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _subscribe();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final auth = context.read<AuthCubit>().state as AuthAuthenticated;
-      final list =
-          await _repo.getTenantAnnouncements(userId: auth.profile.id);
-      if (mounted) setState(() => _announcements = list);
-    } catch (_) {
-    } finally {
+  void _subscribe() {
+    _announcementsSub?.cancel();
+    final auth = context.read<AuthCubit>().state as AuthAuthenticated;
+    _announcementsSub = _repo
+        .watchTenantAnnouncements(userId: auth.profile.id)
+        .listen((list) {
+      if (!mounted) return;
+      setState(() {
+        _announcements = list;
+        _loading = false;
+      });
+    }, onError: (_) {
       if (mounted) setState(() => _loading = false);
-    }
+    });
+  }
+
+  @override
+  void dispose() {
+    _announcementsSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _markRead(AnnouncementModel a) async {
@@ -61,7 +72,7 @@ class _TenantAnnouncementsScreenState
         automaticallyImplyLeading: false,
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () async => _subscribe(),
         child: _loading
             ? const ListPageSkeleton()
             : _announcements.isEmpty

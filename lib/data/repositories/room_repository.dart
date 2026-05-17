@@ -35,12 +35,12 @@ class RoomRepository {
       fetch: () async {
         var query = _svc.client
             .from(SupabaseConstants.rooms)
-            .select();
+            .select()
+            .eq('landlord_id', landlordId);
         if (statusFilter != null) {
-          query = query.eq('status', statusFilter) as dynamic;
+          query = query.eq('status', statusFilter);
         }
-        final data = await (query as dynamic)
-            .eq('landlord_id', landlordId)
+        final data = await query
             .order('floor')
             .order('room_number')
             .range(
@@ -50,6 +50,35 @@ class RoomRepository {
         return (data as List).map((e) => RoomModel.fromJson(e as Map<String, dynamic>)).toList();
       },
     );
+  }
+
+  Stream<List<RoomModel>> watchRooms({
+    required String landlordId,
+    String? statusFilter,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.rooms)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var list = (data as List).cast<Map<String, dynamic>>();
+      // Filter by landlord_id
+      list = list.where((r) => r['landlord_id'] == landlordId).toList();
+      // Filter by status if provided
+      if (statusFilter != null) {
+        list = list.where((r) => r['status'] == statusFilter).toList();
+      }
+      // Sort by floor and room number
+      list.sort((a, b) {
+        final floorA = (a['floor'] as int?) ?? 0;
+        final floorB = (b['floor'] as int?) ?? 0;
+        if (floorA != floorB) return floorA.compareTo(floorB);
+        final roomA = (a['room_number'] as int?) ?? 0;
+        final roomB = (b['room_number'] as int?) ?? 0;
+        return roomA.compareTo(roomB);
+      });
+      return list.map(RoomModel.fromJson).toList();
+    });
   }
 
   Future<RoomModel> getRoom(String roomId) async {

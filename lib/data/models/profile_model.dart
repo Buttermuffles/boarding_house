@@ -2,7 +2,8 @@ import 'package:equatable/equatable.dart';
 
 class ProfileModel extends Equatable {
   final String id;
-  final String role; // 'landlord' | 'tenant'
+  final String role; // 'superadmin' | 'landlord' | 'tenant'
+  final bool isActive;
   final String fullName;
   final String? email;
   final String? phone;
@@ -15,6 +16,7 @@ class ProfileModel extends Equatable {
   const ProfileModel({
     required this.id,
     required this.role,
+    required this.isActive,
     required this.fullName,
     this.email,
     this.phone,
@@ -27,6 +29,7 @@ class ProfileModel extends Equatable {
 
   bool get isLandlord => role == 'landlord';
   bool get isTenant => role == 'tenant';
+  bool get isSuperadmin => role == 'superadmin';
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseDateTime(json['created_at']);
@@ -35,6 +38,7 @@ class ProfileModel extends Equatable {
     return ProfileModel(
       id: json['id'] as String,
       role: (json['role'] as String?) ?? 'tenant',
+      isActive: json['is_active'] as bool? ?? true,
       fullName: (json['full_name'] as String?) ?? '',
       email: json['email'] as String?,
       phone: json['phone'] as String?,
@@ -57,6 +61,7 @@ class ProfileModel extends Equatable {
   Map<String, dynamic> toJson() => {
         'id': id,
         'role': role,
+      'is_active': isActive,
         'full_name': fullName,
         'email': email,
         'phone': phone,
@@ -76,6 +81,7 @@ class ProfileModel extends Equatable {
       ProfileModel(
         id: id,
         role: role,
+        isActive: isActive,
         fullName: fullName ?? this.fullName,
         email: email ?? this.email,
         phone: phone ?? this.phone,
@@ -89,5 +95,5 @@ class ProfileModel extends Equatable {
       );
 
   @override
-  List<Object?> get props => [id, role, fullName, email, phone, avatarUrl];
+  List<Object?> get props => [id, role, isActive, fullName, email, phone, avatarUrl];
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../features/auth/cubit/auth_cubit.dart';
@@ -20,11 +21,42 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   List<MaintenanceRequestModel> _requests = [];
   bool _loading = true;
   String? _statusFilter;
+  StreamSubscription<List<MaintenanceRequestModel>>? _requestsSub;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _initSubscription();
+  }
+
+  Future<void> _initSubscription() async {
+    setState(() => _loading = true);
+    try {
+      final auth = context.read<AuthCubit>().state as AuthAuthenticated;
+      _requestsSub?.cancel();
+      _requestsSub = _repo
+          .watchRequests(
+        landlordId: auth.profile.id,
+        statusFilter: _statusFilter,
+      )
+          .listen((list) {
+        if (!mounted) return;
+        setState(() {
+          _requests = list;
+          _loading = false;
+        });
+      }, onError: (_) {
+        if (mounted) setState(() => _loading = false);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _requestsSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -89,7 +121,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             icon: const Icon(Icons.filter_list_rounded),
             onSelected: (v) {
               setState(() => _statusFilter = v);
-              _load();
+              _initSubscription();
             },
             itemBuilder: (_) => [
               const PopupMenuItem(value: null, child: Text('All')),

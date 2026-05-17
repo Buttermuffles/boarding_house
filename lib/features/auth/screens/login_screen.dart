@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../cubit/auth_cubit.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/theme_toggle_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -25,6 +26,52 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  static const List<Map<String, String>> _demoAccounts = [
+    {
+      'name': 'Superadmin',
+      'email': 'superadmin@boardinghouse.local',
+      'password': 'Admin#12345',
+    },
+    {
+      'name': 'Landlord',
+      'email': 'landlord@boardinghouse.local',
+      'password': 'Landlord#12345',
+    },
+    {
+      'name': 'Tenant',
+      'email': 'tenant@boardinghouse.local',
+      'password': 'Tenant#12345',
+    },
+  ];
+
+  void _showDemoAccounts() async {
+    final selected = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Choose Demo Account'),
+        children: _demoAccounts
+            .map(
+              (account) => SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(account),
+                child: Text(account['name']!),
+              ),
+            )
+            .toList(),
+      ),
+    );
+
+    if (selected == null || !mounted) return;
+    setState(() {
+      _emailCtrl.text = selected['email']!;
+      _passwordCtrl.text = selected['password']!;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Demo credentials filled for ${selected['name']}. Tap Sign In.'),
+      ),
+    );
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     context.read<AuthCubit>().signIn(
@@ -39,21 +86,28 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: BlocListener<AuthCubit, AuthState>(
         listener: (context, state) {
-          if (state is AuthAuthenticated) {
-            final role = state.profile.role;
-            if (role == 'landlord') {
-              context.go('/landlord');
-            } else {
-              context.go('/tenant');
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            if (state is AuthAuthenticated) {
+              final role = state.profile.role;
+              if (role == 'superadmin') {
+                context.go('/admin');
+              } else if (role == 'landlord') {
+                context.go('/landlord');
+              } else {
+                context.go('/tenant');
+              }
+            } else if (state is AuthError) {
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.clearSnackBars();
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  backgroundColor: AppColors.error,
+                ),
+              );
             }
-          } else if (state is AuthError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: AppColors.error,
-              ),
-            );
-          }
+          });
         },
         child: SafeArea(
           child: Center(
@@ -66,8 +120,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 48),
-                      Icon(Icons.home_work_rounded,
+                      const SizedBox(height: 24),
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: ThemeToggleButton(),
+                      ),
+                      const SizedBox(height: 24),
+                      const Icon(Icons.home_work_rounded,
                           size: 72, color: AppColors.primary),
                       const SizedBox(height: 16),
                       Text(
@@ -140,6 +199,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : const Text('Sign In'),
                           );
                         },
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _showDemoAccounts,
+                        child: const Text('Use Demo Account'),
                       ),
                       const SizedBox(height: 24),
                       Row(

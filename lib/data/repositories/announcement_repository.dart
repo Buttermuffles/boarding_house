@@ -72,6 +72,36 @@ class AnnouncementRepository {
     return AnnouncementModel.fromJson(data);
   }
 
+  Stream<List<AnnouncementModel>> watchLandlordAnnouncements({
+    required String landlordId,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.announcements)
+        .stream(primaryKey: ['id'])
+        .eq('landlord_id', landlordId)
+        .order('created_at', ascending: false)
+        .execute()
+        .map((data) => (data as List)
+            .cast<Map<String, dynamic>>()
+            .map(AnnouncementModel.fromJson)
+            .toList());
+  }
+
+  Stream<List<AnnouncementModel>> watchTenantAnnouncements({
+    required String userId,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.announcements)
+        .stream(primaryKey: ['id'])
+        .eq('is_active', true)
+        .order('created_at', ascending: false)
+        .execute()
+        .map((data) => (data as List)
+            .cast<Map<String, dynamic>>()
+            .map(AnnouncementModel.fromJson)
+            .toList());
+  }
+
   Future<void> deleteAnnouncement(String id) async {
     await _svc.client
         .from(SupabaseConstants.announcements)

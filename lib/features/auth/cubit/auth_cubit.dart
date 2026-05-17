@@ -126,19 +126,47 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   String _parseError(Object e) {
-    final msg = e.toString();
+    // Strip leading 'Exception: ' wrapper(s) to expose the real Supabase message.
+    String msg = e.toString();
+    while (msg.startsWith('Exception: ')) {
+      msg = msg.substring('Exception: '.length);
+    }
     final lower = msg.toLowerCase();
-    if (lower.contains('invalid login') || lower.contains('invalid email') || lower.contains('invalid password')) {
+
+    if (lower.contains('invalid login credentials') ||
+        lower.contains('invalid login') ||
+        lower.contains('invalid email') ||
+        lower.contains('invalid password')) {
       return 'Invalid email or password.';
     }
+    if (lower.contains('no api key found') ||
+        lower.contains('missing api key') ||
+        lower.contains('apikey') ||
+        lower.contains('invalid api key')) {
+      return 'Supabase API key is missing/invalid. Check SUPABASE_ANON_KEY in .env and project API settings.';
+    }
     if (lower.contains('already registered')) return 'Email already in use.';
-    if (lower.contains('network')) return 'Network error. Please try again.';
-    if (lower.contains('not confirmed') || lower.contains('confirm') && lower.contains('email')) {
-      return 'Please verify your email before signing in.';
+    if (lower.contains('status code 500') ||
+        lower.contains('internal server error') ||
+        lower.contains('/auth/v1/token')) {
+      return 'Supabase authentication service returned an internal error (500). Please repair demo auth users in Supabase and try again.';
+    }
+    if (lower.contains('failed host lookup') ||
+        lower.contains('socketexception') ||
+        lower.contains('connection refused') ||
+        lower.contains('connection reset') ||
+        lower.contains('timed out') ||
+        lower.contains('clientexception') ||
+        lower.contains('network')) {
+      return 'Network error. Please check your connection and try again.';
+    }
+    if (lower.contains('inactive')) {
+      return 'Your account is inactive. Please contact system administrator.';
     }
     if (lower.contains('profile') && lower.contains('configured')) {
       return 'Unable to load your account profile. Please contact support.';
     }
+    // Return the real message so the user/developer can see what Supabase says.
     return msg;
   }
 }

@@ -24,20 +24,20 @@ class PaymentRepository {
     String? statusFilter,
     int page = 0,
   }) async {
-    final query = _svc.client
+    var query = _svc.client
         .from(SupabaseConstants.payments)
-        .select();
+        .select()
+        .eq('landlord_id', landlordId);
+    if (tenantId != null) query = query.eq('tenant_id', tenantId);
+    if (billingMonth != null) query = query.eq('billing_month', billingMonth);
+    if (statusFilter != null) query = query.eq('status', statusFilter);
+
     final data = await query
-        .eq('landlord_id', landlordId)
         .order('due_date', ascending: false)
         .range(
           page * UtilityConstants.pageSize,
           (page + 1) * UtilityConstants.pageSize - 1,
         );
-
-    if (tenantId != null) query.eq('tenant_id', tenantId);
-    if (billingMonth != null) query.eq('billing_month', billingMonth);
-    if (statusFilter != null) query.eq('status', statusFilter);
 
     return data.map((e) => PaymentModel.fromJson(e)).toList();
   }
@@ -110,6 +110,60 @@ class PaymentRepository {
         .from(SupabaseConstants.payments)
         .delete()
         .eq('id', paymentId);
+  }
+
+  Stream<List<PaymentModel>> watchPayments({
+    required String landlordId,
+    String? tenantId,
+    String? billingMonth,
+    String? statusFilter,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.payments)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var payments = (data as List).cast<Map<String, dynamic>>();
+      // Filter by landlord_id
+      payments = payments.where((p) => p['landlord_id'] == landlordId).toList();
+      // Filter by tenant_id if provided
+      if (tenantId != null) {
+        payments = payments.where((p) => p['tenant_id'] == tenantId).toList();
+      }
+      // Filter by billing_month if provided
+      if (billingMonth != null) {
+        payments = payments.where((p) => p['billing_month'] == billingMonth).toList();
+      }
+      // Filter by status if provided
+      if (statusFilter != null) {
+        payments = payments.where((p) => p['status'] == statusFilter).toList();
+      }
+      // Sort by due_date descending
+      payments.sort((a, b) => (b['due_date'] as String? ?? '').compareTo(a['due_date'] as String? ?? ''));
+      return payments.map(PaymentModel.fromJson).toList();
+    });
+  }
+
+  Stream<List<PaymentModel>> watchTenantPayments({
+    required String tenantId,
+    String? billingMonth,
+  }) {
+    return _svc.client
+        .from(SupabaseConstants.payments)
+        .stream(primaryKey: ['id'])
+        .execute()
+        .map((data) {
+      var payments = (data as List).cast<Map<String, dynamic>>();
+      // Filter by tenant_id
+      payments = payments.where((p) => p['tenant_id'] == tenantId).toList();
+      // Filter by billing_month if provided
+      if (billingMonth != null) {
+        payments = payments.where((p) => p['billing_month'] == billingMonth).toList();
+      }
+      // Sort by due_date descending
+      payments.sort((a, b) => (b['due_date'] as String? ?? '').compareTo(a['due_date'] as String? ?? ''));
+      return payments.map(PaymentModel.fromJson).toList();
+    });
   }
 
   Future<Map<String, dynamic>?> getLandlordDashboard(
