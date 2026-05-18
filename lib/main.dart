@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/routes/app_router.dart';
@@ -15,11 +16,16 @@ Future<void> main() async {
   // warnings on Flutter Web when keyboard events fire during engine startup.
   ui.channelBuffers.resize('flutter/keyevent', 100);
 
-  const supabaseUrl = 'https://csrindasxrgiodwtbrqo.supabase.co';
-  const anonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzcmluZGFzeHJnaW9kd3RicnFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNzg3OTYsImV4cCI6MjA5Mzk1NDc5Nn0.xABCbcvZWDMEZUsXrRsvlRuSZn-cRNpvGcI5ye8vIlk';
+  await dotenv.load(fileName: '.env');
 
-  // Validate credentials
+  final supabaseUrl = dotenv.env['SUPABASE_URL']?.trim() ?? '';
+  final anonKey = dotenv.env['SUPABASE_ANON_KEY']?.trim() ?? '';
+  final serviceRoleKey = dotenv.env['SUPABASE_SERVICE_ROLE_KEY']?.trim();
+
+  debugPrint('SUPABASE_URL loaded: ${supabaseUrl.isNotEmpty}');
+  debugPrint('SUPABASE_ANON_KEY loaded: ${anonKey.isNotEmpty}');
+  debugPrint('SUPABASE_SERVICE_ROLE_KEY loaded: ${serviceRoleKey?.isNotEmpty == true}');
+
   if (supabaseUrl.isEmpty) {
     throw Exception('SUPABASE_URL not configured. Add to .env file: SUPABASE_URL=your_url');
   }
@@ -30,8 +36,12 @@ Future<void> main() async {
   await Supabase.initialize(
     url: supabaseUrl,
     anonKey: anonKey,
-    headers: {'apikey': anonKey},
+    debug: true,
   );
+
+  if (serviceRoleKey != null && serviceRoleKey.isNotEmpty) {
+    debugPrint('SUPABASE_SERVICE_ROLE_KEY is configured. Keep this value secret and do not ship it in public builds.');
+  }
 
   runApp(const BoardingHouseApp());
 }

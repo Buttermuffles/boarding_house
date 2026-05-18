@@ -29,18 +29,18 @@ class _LoginScreenState extends State<LoginScreen> {
   static const List<Map<String, String>> _demoAccounts = [
     {
       'name': 'Superadmin',
-      'email': 'superadmin@boardinghouse.local',
-      'password': 'Admin#12345',
+      'email': 'bhs.superadmin@test.com',
+      'password': 'Admin1234!',
     },
     {
       'name': 'Landlord',
-      'email': 'landlord@boardinghouse.local',
-      'password': 'Landlord#12345',
+      'email': 'bhs.landlord@test.com',
+      'password': 'Admin1234!',
     },
     {
       'name': 'Tenant',
-      'email': 'tenant@boardinghouse.local',
-      'password': 'Tenant#12345',
+      'email': 'bhs.tenant@test.com',
+      'password': 'Admin1234!',
     },
   ];
 

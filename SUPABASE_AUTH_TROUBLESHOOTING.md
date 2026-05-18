@@ -25,6 +25,7 @@ flutter pub upgrade
 2. Verify it contains both:
    - `SUPABASE_URL=https://csrindasxrgiodwtbrqo.supabase.co`
    - `SUPABASE_ANON_KEY=eyJ...` (the JWT token)
+   - Optional: `SUPABASE_SERVICE_ROLE_KEY=<your_service_role_key>` for secure server-side or function use only
 3. Ensure no trailing spaces or extra whitespace
 
 #### Step 3: Regenerate Supabase Keys
@@ -65,6 +66,7 @@ Check if credentials are being loaded properly by temporarily modifying `main.da
 await dotenv.load(fileName: '.env', isOptional: true);
 print('URL: ${dotenv.env['SUPABASE_URL']}');
 print('Key: ${dotenv.env['SUPABASE_ANON_KEY']}');
+print('Service role: ${dotenv.env['SUPABASE_SERVICE_ROLE_KEY'] != null ? '[configured]' : '[not configured]'}');
 ```
 
 Look for these in the console output. If they show `null`, the `.env` file isn't being loaded.
@@ -75,7 +77,7 @@ Look for these in the console output. If they show `null`, the `.env` file isn't
    ```dart
    const String supabaseUrl = 'https://csrindasxrgiodwtbrqo.supabase.co';
    const String anonKey = 'YOUR_KEY_HERE';
-   
+
    await Supabase.initialize(url: supabaseUrl, anonKey: anonKey);
    ```
 

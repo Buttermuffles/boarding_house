@@ -322,6 +322,7 @@ class _SkeletonStatCard extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(16),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -331,7 +332,7 @@ class _SkeletonStatCard extends StatelessWidget {
                 SkeletonBox(height: 18, width: 18, borderRadius: BorderRadius.all(Radius.circular(8))),
               ],
             ),
-            Spacer(),
+            SizedBox(height: 18),
             SkeletonBox(height: 28, width: 52),
             SizedBox(height: 8),
             SkeletonBox(height: 14, width: 96),
@@ -407,6 +408,7 @@ class _SkeletonGridCard extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(12),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -418,7 +420,7 @@ class _SkeletonGridCard extends StatelessWidget {
             ),
             SizedBox(height: 8),
             SkeletonBox(height: 12, width: 110),
-            Spacer(),
+            SizedBox(height: 18),
             SkeletonBox(height: 22, width: 96),
             SizedBox(height: 8),
             SkeletonBox(height: 12, width: 72),
